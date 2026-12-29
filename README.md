@@ -1,15 +1,18 @@
 # TwiX-dl
+
 my attempt at making an app that provides a share interface to download images from Twitter.
 It's supposed to embed author information and text into the metadata of the image file, enabling a retroactive identification of the artist or author.
 
 It utilizes the [FxEmbed](https://github.com/FxEmbed/FxEmbed)-API to fetch the metadata and links to download the images
 
 Todos before a release:
-- [] exif metadata implementation
-- [] Android app interface with share thingy (no proper experience)
-- [] some settings/flags
+
+- [ ] exif metadata implementation
+- [ ] Android app interface with share thingy (no proper experience)
+- [ ] some settings/flags
 
 More ideas I have that could work with this:
-- [] Support for Bluesky
-- [] AI-detection with Synth-id
-- [] retroactive search for artist information from untagged Images
+
+- [ ] Support for Bluesky
+- [ ] AI-detection with Synth-id
+- [ ] retroactive search for artist information from untagged Images
