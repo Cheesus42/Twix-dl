@@ -7,7 +7,10 @@ It utilizes the [FxEmbed](https://github.com/FxEmbed/FxEmbed)-API to fetch the m
 
 Todos before a release:
 
-- [ ] exif metadata implementation
+- [x] FxEmbed fetching
+- [x] Image Download
+- [x] EXIF metadata implementation
+- [ ] reworking and formatting the code. Improving the compatibility.
 - [ ] Android app interface with share thingy (no proper experience)
 - [ ] some settings/flags
 

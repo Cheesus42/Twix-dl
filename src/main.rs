@@ -1,6 +1,9 @@
+use little_exif::exif_tag::ExifTag;
+use little_exif::metadata::{self, Metadata};
 use reqwest::Client;
 use serde::Deserialize;
 use std::error::Error;
+use std::path::Path;
 use std::{env, fs};
 use tokio::fs::File;
 use tokio::io::AsyncWriteExt;
@@ -16,12 +19,14 @@ async fn main() -> Result<(), Box<dyn Error>> {
         2 => args[1].clone(),
         _ => panic!("to many arguments"),
     };
-    url = swap_url(url);
-    fetch(&url, "twitter-dl", "0.0.1").await?;
+    let new_url = swap_url(&url);
+    println!("{}", url);
+    let json = fetch_json(&new_url, "twitter-dl", "0.0.1").await?;
+    handle_request(json, url).await?;
     Ok(())
 }
 
-fn swap_url(url: String) -> String {
+fn swap_url(url: &str) -> String {
     if url.contains("x.com") {
         url.replace("x.com", "api.fxtwitter.com")
     } else {
@@ -29,11 +34,11 @@ fn swap_url(url: String) -> String {
     }
 }
 
-async fn fetch(
+async fn fetch_json(
     url: &str,
     application_name: &str,
     application_version: &str,
-) -> Result<(), Box<dyn Error>> {
+) -> Result<serde_json::Value, Box<dyn Error>> {
     let client = Client::builder()
         .user_agent(format!(
             "User-Agent: {}/{}",
@@ -42,11 +47,13 @@ async fn fetch(
         .build()?;
     let body: serde_json::Value = client.get(url).send().await?.json().await?;
     // println!("{}", body);
-    handle_request(body).await?;
-    Ok(())
+    Ok(body)
 }
 
-async fn handle_request(reply: serde_json::Value) -> Result<(), Box<dyn Error>> {
+async fn handle_request(
+    reply: serde_json::Value,
+    original_url: String,
+) -> Result<(), Box<dyn Error>> {
     if reply["code"] != 200 {
         panic!(
             "Error wrong no reply 200, returned reply: {}",
@@ -55,7 +62,8 @@ async fn handle_request(reply: serde_json::Value) -> Result<(), Box<dyn Error>> 
     }
 
     // println!("Artist: {}", reply["tweet"]["author"]["screen_name"]);
-    download_image(reply).await?;
+    let images = download_image(reply.clone()).await?;
+    edit_metadata(reply, images, original_url)?;
     Ok(())
 }
 async fn download_image(json: serde_json::Value) -> Result<Vec<String>, Box<dyn Error>> {
@@ -101,10 +109,12 @@ fn edit_metadata(
     file_names: Vec<String>,
     post_url: String,
 ) -> Result<(), Box<dyn Error>> {
-    let artist_name = json["tweet"]["author"]["screen_name"]
-        .as_str()
-        .ok_or("Username not found")?
-        .to_owned();
+    let artist_name = ExifTag::Artist(
+        json["tweet"]["author"]["screen_name"]
+            .as_str()
+            .ok_or("Username not found")?
+            .to_owned(),
+    );
     let artist_url = json["tweet"]["author"]["url"]
         .as_str()
         .ok_or("Username not found")?
@@ -113,6 +123,12 @@ fn edit_metadata(
         .as_str()
         .ok_or("Username not found")?
         .to_owned();
-    for e in file_names {}
+    let description = ExifTag::ImageDescription(format!("{} | {}", post_description, post_url));
+    let mut metadata = Metadata::new();
+    metadata.set_tag(artist_name);
+    metadata.set_tag(description);
+    for elements in file_names {
+        metadata.write_to_file(Path::new(&elements))?;
+    }
     Ok(())
 }
