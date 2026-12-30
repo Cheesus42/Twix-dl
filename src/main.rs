@@ -1,6 +1,5 @@
 use little_exif::exif_tag::ExifTag;
 use little_exif::metadata::Metadata;
-use reqwest::Client;
 use serde::Deserialize;
 use std::error::Error;
 use std::path::Path;
@@ -39,7 +38,12 @@ async fn fetch_json(
     application_name: &str,
     application_version: &str,
 ) -> Result<serde_json::Value, Box<dyn Error>> {
-    let client = Client::builder()
+    let certs = webpki_root_certs::TLS_SERVER_ROOT_CERTS
+        .iter()
+        .map(|der| reqwest::Certificate::from_der(der))
+        .collect::<Result<Vec<_>, _>>()?;
+    let client = reqwest::Client::builder()
+        .tls_certs_only(certs)
         .user_agent(format!(
             "User-Agent: {}/{}",
             application_name, application_version
