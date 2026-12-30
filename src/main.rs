@@ -1,5 +1,5 @@
 use little_exif::exif_tag::ExifTag;
-use little_exif::metadata::{self, Metadata};
+use little_exif::metadata::Metadata;
 use reqwest::Client;
 use serde::Deserialize;
 use std::error::Error;
@@ -12,7 +12,7 @@ use tokio::io::AsyncWriteExt;
 async fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = env::args().collect();
     // let url = swap_url("https://x.com/diemubing/status/2136444600168681807".to_string());
-    let mut url = match args.len() {
+    let url = match args.len() {
         1 => {
             panic!("No argument was passed");
         }
@@ -73,9 +73,14 @@ async fn download_image(json: serde_json::Value) -> Result<Vec<String>, Box<dyn 
         .to_owned();
     let media = parse_media(json)?;
     let mut files: Vec<String> = Vec::new();
+    let certs = webpki_root_certs::TLS_SERVER_ROOT_CERTS
+        .iter()
+        .map(|der| reqwest::Certificate::from_der(der))
+        .collect::<Result<Vec<_>, _>>()?;
+    let client = reqwest::Client::builder().tls_certs_only(certs).build()?;
     for e in media {
         let mut file = File::create("tmp").await?;
-        let mut response = reqwest::get(e.url).await?;
+        let mut response = client.get(e.url).send().await?;
         while let Some(chunk) = response.chunk().await? {
             file.write_all(&chunk).await?;
         }
