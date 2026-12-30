@@ -100,7 +100,8 @@ async fn download_image(
             .expect("file type is known");
         let ext = kind.extension();
         let name = format!("{}/{}-{}.{}", target_folder, author, e.id, ext);
-        fs::rename("tmp", &name)?;
+        fs::copy("tmp", &name)?;
+        fs::remove_file("tmp")?;
         files.push(name);
     }
     Ok(files)
