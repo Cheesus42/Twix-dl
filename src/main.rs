@@ -15,13 +15,15 @@ async fn main() -> Result<(), Box<dyn Error>> {
         1 => {
             panic!("No argument was passed");
         }
-        2 => args[1].clone(),
+        2 => panic!("Missing url"),
+        3 => args[2].clone(),
         _ => panic!("to many arguments"),
     };
+    let target_folder = args[1].clone();
     let new_url = swap_url(&url);
     println!("{}", url);
     let json = fetch_json(&new_url, "twitter-dl", "0.0.1").await?;
-    handle_request(json, url).await?;
+    handle_request(json, url, target_folder).await?;
     Ok(())
 }
 
@@ -57,6 +59,7 @@ async fn fetch_json(
 async fn handle_request(
     reply: serde_json::Value,
     original_url: String,
+    target_folder: String,
 ) -> Result<(), Box<dyn Error>> {
     if reply["code"] != 200 {
         panic!(
@@ -66,11 +69,14 @@ async fn handle_request(
     }
 
     // println!("Artist: {}", reply["tweet"]["author"]["screen_name"]);
-    let images = download_image(reply.clone()).await?;
+    let images = download_image(reply.clone(), target_folder).await?;
     edit_metadata(reply, images, original_url)?;
     Ok(())
 }
-async fn download_image(json: serde_json::Value) -> Result<Vec<String>, Box<dyn Error>> {
+async fn download_image(
+    json: serde_json::Value,
+    target_folder: String,
+) -> Result<Vec<String>, Box<dyn Error>> {
     let author = json["tweet"]["author"]["screen_name"]
         .as_str()
         .ok_or("Username not found")?
@@ -93,7 +99,7 @@ async fn download_image(json: serde_json::Value) -> Result<Vec<String>, Box<dyn 
             .expect("file read successfully")
             .expect("file type is known");
         let ext = kind.extension();
-        let name = format!("{}-{}.{}", author, e.id, ext);
+        let name = format!("{}/{}-{}.{}", target_folder, author, e.id, ext);
         fs::rename("tmp", &name)?;
         files.push(name);
     }
